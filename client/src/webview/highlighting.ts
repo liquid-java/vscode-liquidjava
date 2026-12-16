@@ -1,6 +1,6 @@
 import * as liquidJavaGrammar from "../../syntaxes/liquidjava.json";
 import type { TranslationTable } from "../types/diagnostics";
-import { isGeneratedName, renderGeneratedName } from "./generated-names";
+import { isGeneratedName, renderExplainedName } from "./generated-names";
 import { escapeHtml } from "./utils";
 
 type GrammarPattern = {
@@ -90,11 +90,13 @@ function variableBefore(text: string, end: number): string {
     return text.slice(start, end);
 }
 
-// a line tag as a subscript, l12, that says which value of the variable it stands for
-function renderLineTag(tag: string, variable: string): string {
+// a line tag as a subscript, l12, that says which value of the variable it stands for, in the words of description
+// when the panel can say what the value is
+function renderLineTag(tag: string, variable: string, description?: string): string {
     const [, line, number] = /^(?:@(\d+))?(?:#(\d+))?$/.exec(tag) ?? [];
     const name = variable || "the variable";
-    const value = !number ? `${name} at line ${line}`
+    const value = description ? description
+        : !number ? `${name} at line ${line}`
         : line ? `the ${ordinal(Number(number))} value ${name} gets at line ${line}`
         : `the ${ordinal(Number(number))} value of ${name} (line unknown)`;
     const text = (line ? `l${line}` : "") + (number ? `#${number}` : "");
@@ -109,13 +111,16 @@ function ordinal(n: number): string {
 
 /**
  * Renders text with the line tags of its variables as subscripts, x@12 as x with l12 below
+ * @param places where the variables come from, by name, with what they are when the panel can say it
  */
-export function renderLineTags(text: string): string {
+export function renderLineTags(text: string, places?: TranslationTable): string {
     let html = "";
     let index = 0;
     for (const match of text.matchAll(LINE_TAGS_OUTSIDE_LITERALS)) {
         if (/^["']/.test(match[0])) continue;
-        html += escapeHtml(text.slice(index, match.index)) + renderLineTag(match[0], variableBefore(text, match.index));
+        const variable = variableBefore(text, match.index);
+        html += escapeHtml(text.slice(index, match.index))
+            + renderLineTag(match[0], variable, places?.[variable + match[0]]?.description);
         index = match.index + match[0].length;
     }
     return html + escapeHtml(text.slice(index));
@@ -137,14 +142,17 @@ function renderToken(content: string, scope: string): string {
 }
 
 /**
- * Renders a name the verifier gives a value of the code, with the line tag after it if any
- * @returns the html and the length of the text it renders
+ * Renders a name the panel explains, with the line tag after it if any: a name the verifier gives a value of the code,
+ * or one whose place says what the value is
+ * @returns the html and the length of the text it renders, or undefined if the name is not explained
  */
-function renderGeneratedNameAt(expression: string, index: number, name: string, places?: TranslationTable): [string, number] {
+function renderExplainedNameAt(expression: string, index: number, name: string, places?: TranslationTable): [string, number] | undefined {
     LINE_TAG_AT_INDEX.lastIndex = index + name.length;
     const tag = LINE_TAG_AT_INDEX.exec(expression)?.[0] ?? "";
-    const content = renderToken(name, VARIABLE_SCOPE) + (tag ? renderLineTag(tag, name) : "");
-    const html = renderGeneratedName(name, content, lineOfTag(tag), places?.[name + tag]);
+    const place = places?.[name + tag];
+    if (!isGeneratedName(name) && !place?.description) return undefined;
+    const content = renderToken(name, VARIABLE_SCOPE) + (tag ? renderLineTag(tag, name, place?.description) : "");
+    const html = renderExplainedName(name, content, lineOfTag(tag), place);
     return [html, name.length + tag.length];
 }
 
@@ -170,10 +178,11 @@ function renderHighlightedContent(expression: string, places?: TranslationTable)
         const match = matchingRule.regex.exec(expression);
         const content = match?.[0] || expression[index] || "";
 
-        if (matchingRule.scope === VARIABLE_SCOPE && isGeneratedName(content)) {
-            const [generated, length] = renderGeneratedNameAt(expression, index, content, places);
-            html += generated;
-            index += length;
+        const explained = matchingRule.scope === VARIABLE_SCOPE
+            ? renderExplainedNameAt(expression, index, content, places) : undefined;
+        if (explained) {
+            html += explained[0];
+            index += explained[1];
             continue;
         }
         html += matchingRule.scope === LINE_TAG_SCOPE

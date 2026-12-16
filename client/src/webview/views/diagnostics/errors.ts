@@ -2,6 +2,7 @@ import { renderDiagnosticDataAttributes, renderExpressionSection, renderDiagnost
 import { renderCounterexample } from "./counterexample";
 import { renderHighlightedLines } from "../../highlighting";
 import { renderVCImplication } from "./vc-implications";
+import { withLoopValues } from "../../loop-values";
 import type {
     ArgumentMismatchError,
     CustomError,
@@ -38,13 +39,7 @@ export function renderErrors(errors: LJError[]): string {
 type ErrorRendererMap = { [E in LJError as E['type']]: (error: E) => string };
 
 const errorContentRenderers: ErrorRendererMap = {
-    'refinement-error': (e: RefinementError) => /*html*/ `
-        ${renderCustomSection('Expected', renderHighlightedLines(e.expected, e.translationTable))}
-        ${renderCustomSection('Found', renderVCImplication(e, e.found))}
-        ${e.counterexample.assignments.length > 0
-            ? renderCustomSection('Counterexample', renderCounterexample(e.counterexample, e.translationTable))
-            : ''}
-    `,
+    'refinement-error': (error: RefinementError) => renderRefinementError(withLoopValues(error)),
     'state-refinement-error': (e: StateRefinementError) => /*html*/ `
         ${renderCustomSection('Expected', renderHighlightedLines(e.expected, e.translationTable))}
         ${renderCustomSection('Found', renderVCImplication(e, e.found))}
@@ -67,6 +62,16 @@ const errorContentRenderers: ErrorRendererMap = {
     'illegal-constructor-transition-error': (_: IllegalConstructorTransitionError) => "null",
     'custom-error': (_: CustomError) => "",
 };
+
+function renderRefinementError(e: RefinementError): string {
+    return /*html*/ `
+        ${renderCustomSection('Expected', renderHighlightedLines(e.expected, e.translationTable))}
+        ${renderCustomSection('Found', renderVCImplication(e, e.found))}
+        ${e.counterexample.assignments.length > 0
+            ? renderCustomSection('Counterexample', renderCounterexample(e.counterexample, e.translationTable))
+            : ''}
+    `;
+}
 
 /**
  * Renders the error content

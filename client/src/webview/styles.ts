@@ -252,6 +252,11 @@ export function getStyles(): string {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
+        /* the declaration a loop invariant hint suggests, on a line of its own */
+        .hint-message-loop-invariant .lj-code:last-child {
+            display: table;
+            margin-top: 0.25rem;
+        }
         .hint-options-title {
             margin: 0 0 0.25rem;
         }
@@ -402,7 +407,7 @@ export function getStyles(): string {
             color: var(--vscode-descriptionForeground);
             cursor: help;
         }
-        /* a name LiquidJava gives a value of the code, explained on hover */
+        /* a name the panel explains on hover, such as one LiquidJava gives a value of the code */
         .lj-generated-name {
             text-decoration: underline dotted var(--vscode-descriptionForeground);
             text-underline-offset: 2px;
@@ -630,6 +635,24 @@ export function getStyles(): string {
         }
         .vc-binder {
             color: var(--vscode-descriptionForeground);
+        }
+        /* the Inferred step of Found: where facts inferred from a loop hold, and those facts marked in the chain */
+        .vc-inferred-note {
+            margin: 0 0 0.5rem;
+            padding: 0.0625rem 0.25rem;
+        }
+        .vc-inferred-note p {
+            margin: 0 0 0.125rem;
+            color: var(--vscode-descriptionForeground);
+            font-family: var(--vscode-font-family);
+        }
+        .vc-inferred-note code {
+            display: block;
+            padding-left: 0.75rem;
+        }
+        .vc-marked-fact {
+            border-radius: 2px;
+            background-color: var(--vscode-editor-findMatchHighlightBackground, rgba(234, 92, 0, 0.33));
         }
         .vc-nothing-known {
             margin: 0;

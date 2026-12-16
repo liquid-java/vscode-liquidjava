@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { RefinementError } from '../../../types/diagnostics';
 import type { VCImplication, VCSimplificationResult } from '../../../types/vc-implications';
+import { withLoopValues } from '../../loop-values';
 import { handleVCImplicationStepClick, renderVCImplication } from './vc-implications';
 
 // a VC chain from its rows, each a binder and its predicate
@@ -84,5 +85,30 @@ describe('Found', () => {
         expect(shown()).toMatchObject({
             label: 'Original', position: '1/2', lines: ['∀undoManager undoManager == #getUndoManager_result'],
         });
+    });
+
+    it('shows the facts inferred from a loop after the original step, and explains the value they are about', () => {
+        const loop = { file: '/workspace/Countdown.java', lineStart: 7, colStart: 8, lineEnd: 10, colEnd: 9 };
+        const original = chain(['left@7', 'left@7 == 10'], ['left@8#1', 'left@8#1 <= left@7 && left@8#1 > 0'],
+            ['left', 'left == left@8#1 - 3']);
+        const error = withLoopValues({
+            type: 'refinement-error', file: 'Countdown.java', position: null, title: 'Refinement Error',
+            message: 'found ... but expected ...', translationTable: {},
+            inferredFacts: [{ variable: 'left@8#1', facts: ['left@8#1 <= left@7'], loop, point: 'iteration-start' }],
+        } as unknown as RefinementError);
+        document.body.innerHTML = renderVCImplication(error, derivation([null, original],
+            ['Substitution', chain(['left@8#1', 'left@8#1 <= 10 && left@8#1 > 0'], ['left', 'left == left@8#1 - 3'])]));
+        previous();
+
+        expect(shown()).toMatchObject({ label: 'Inferred', position: '2/3' });
+        expect(document.querySelector('.vc-inferred-note')?.textContent?.replace(/\s+/gu, ' ').trim())
+            .toBe('Inferred for the loop at line 8 (holds on every iteration): leftl8#1 <= leftl7');
+        expect(document.querySelector('.vc-inferred-note a.location-link')?.getAttribute('data-line')).toBe('7');
+        expect(Array.from(document.querySelectorAll('.vc-chain .vc-marked-fact'), mark => mark.textContent))
+            .toEqual(['leftl8#1 <= leftl7']);
+        expect(document.querySelector('.vc-chain .lj-generated-name')?.getAttribute('title'))
+            .toBe('The value of left at the start of an iteration of the loop at line 8. Click to go to it.');
+        previous();
+        expect(shown()).toMatchObject({ label: 'Original', position: '1/3' });
     });
 });

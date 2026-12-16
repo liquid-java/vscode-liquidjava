@@ -84,7 +84,7 @@ export function renderHints(hints: LJHint[] | undefined, key?: string, reference
 }
 
 function renderHintMessage(hint: LJHint, references: LJSourceReference[]): string {
-    return `<span class="hint-message">${renderMessageText(hint.message, references)}</span>`;
+    return `<span class="hint-message hint-message-${hint.kind}">${renderMessageText(hint.message, references)}</span>`;
 }
 
 /**
