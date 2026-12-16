@@ -1,4 +1,4 @@
-import type { InferredFacts, LoopPoint, RefinementError, TranslationTable } from "../types/diagnostics";
+import type { LoopPoint, RefinementError, TranslationTable } from "../types/diagnostics";
 import { withoutLineTag } from "./highlighting";
 
 // what a value of a variable taken at a point of a loop is, given the loop's line
@@ -15,11 +15,6 @@ export const HOLDS_AT: Record<LoopPoint, string> = {
     "after-loop": "holds after the loop",
 };
 
-/** The line of the loop facts were inferred for, from 1, or undefined when its position is not known */
-export function loopLine(inferred: InferredFacts): number | undefined {
-    return inferred.loop ? inferred.loop.lineStart + 1 : undefined;
-}
-
 /**
  * The error with each value that facts were inferred for described in its translation table, so the panel explains
  * its name, such as i@46#1, and links it to the loop
@@ -27,8 +22,8 @@ export function loopLine(inferred: InferredFacts): number | undefined {
 export function withLoopValues(error: RefinementError): RefinementError {
     const translationTable: TranslationTable = { ...error.translationTable };
     for (const inferred of error.inferredFacts ?? []) {
-        const line = loopLine(inferred);
-        if (line === undefined) continue;
+        if (!inferred.loop) continue;
+        const line = inferred.loop.lineStart + 1;
         const variable = withoutLineTag(inferred.variable);
         translationTable[inferred.variable] = {
             text: translationTable[inferred.variable]?.text ?? "",

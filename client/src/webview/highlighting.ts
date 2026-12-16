@@ -149,7 +149,9 @@ function renderToken(content: string, scope: string): string {
 function renderExplainedNameAt(expression: string, index: number, name: string, places?: TranslationTable): [string, number] | undefined {
     LINE_TAG_AT_INDEX.lastIndex = index + name.length;
     const tag = LINE_TAG_AT_INDEX.exec(expression)?.[0] ?? "";
-    const place = places?.[name + tag];
+    const candidate = places?.[name + tag];
+    // a name after a dot is a field, not the variable the place describes
+    const place = expression[index - 1] === "." && candidate?.description ? undefined : candidate;
     if (!isGeneratedName(name) && !place?.description) return undefined;
     const content = renderToken(name, VARIABLE_SCOPE) + (tag ? renderLineTag(tag, name, place?.description) : "");
     const html = renderExplainedName(name, content, lineOfTag(tag), place);

@@ -4,7 +4,7 @@ import {
     getExpressionLines, renderExpressionLines, renderHighlightedExpression, renderHighlightedInlineExpression,
 } from "../../highlighting";
 import { renderCodicon } from "../../icons";
-import { HOLDS_AT, loopLine } from "../../loop-values";
+import { HOLDS_AT } from "../../loop-values";
 import { escapeHtml } from "../../utils";
 import { renderImplication, renderImplicationChange, renderImplicationWithMarks } from "./vc-changes";
 
@@ -120,7 +120,8 @@ type InferredGroup = { loop: InferredFacts["loop"]; point: InferredFacts["point"
 function groupInferredFacts(inferred: InferredFacts[]): InferredGroup[] {
     const groups = new Map<string, InferredGroup>();
     for (const entry of inferred) {
-        const key = `${loopLine(entry)}:${entry.point}`;
+        const { file, lineStart, colStart } = entry.loop ?? {};
+        const key = `${file}:${lineStart}:${colStart}:${entry.point}`;
         const group = groups.get(key) ?? { loop: entry.loop, point: entry.point, facts: [] };
         group.facts.push(...entry.facts);
         groups.set(key, group);
