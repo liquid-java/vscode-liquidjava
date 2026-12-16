@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import dtos.diagnostics.CounterexampleDTO.AssignmentDTO;
 import dtos.diagnostics.HintDTO;
+import dtos.diagnostics.InferredFactsDTO;
 import dtos.diagnostics.LJDiagnosticDTO;
 import dtos.diagnostics.SourcePositionDTO;
 import dtos.diagnostics.SourceReferenceDTO;
@@ -219,6 +220,16 @@ class DiagnosticConverterTest {
         assertEquals("b > 0", dto.expected);
         assertEquals(Set.of("b@6", "b@7", "b"), dto.translationTable.keySet());
         assertEquals(List.of("b"), dto.counterexample.assignments().stream().map(AssignmentDTO::variable).toList());
+    }
+
+    @Test
+    void sendsTheFactsInferredFromALoopWithTheNamesOfFound() {
+        String file = Path.of("src", "test", "resources", "loops", "Countdown.java").toAbsolutePath().toString();
+        CommandLineLauncher.launch(file);
+        RefinementErrorDTO dto = (RefinementErrorDTO) DiagnosticConverter
+                .convertToDTO(Diagnostics.getInstance().getErrors().iterator().next());
+        assertEquals(List.of(new InferredFactsDTO("left@8#1", List.of("left@8#1 <= left@7"),
+                new SourcePositionDTO(file, 7, 8, 10, 9), "iteration-start")), dto.inferredFacts);
     }
 
     @Test

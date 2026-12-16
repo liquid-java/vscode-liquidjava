@@ -11,6 +11,8 @@ export type SourcePosition = Range & {
 export type PlacementInCode = {
     text: string;
     position: SourcePosition | null;
+    // what the value is, in words, when the panel can say it, such as the value of a variable at the start of an iteration
+    description?: string;
 }
 
 export type TranslationTable = Record<string, PlacementInCode>;
@@ -25,7 +27,7 @@ export type LJWarning = CustomWarning | ExternalClassNotFoundWarning | ExternalM
 
 // what a hint is about, as the verifier names it, e.g. 'call-sequence' for calls that bring the object to a state that allows the failing call
 export type LJHintKind = 'general' | 'deciding-argument' | 'call-sequence' | 'available-calls' | 'unreachable-state'
-    | 'path-dependent-state' | 'final-state' | 'reaching-calls';
+    | 'path-dependent-state' | 'final-state' | 'reaching-calls' | 'loop-invariant';
 
 export type LJHint = {
     kind: LJHintKind;
@@ -90,6 +92,22 @@ export type RefinementError = BaseDiagnostic & {
     declarationPositions: SourcePosition[];
     // lines that explain the declaration, shown under its locations
     declarationNotes: string[];
+    // the facts of found that LiquidJava inferred from loops
+    inferredFacts: InferredFacts[];
+}
+
+// where in a loop facts inferred for a value hold: at the start of every iteration, where the body's continues join at
+// its end, or after the loop
+export type LoopPoint = 'iteration-start' | 'iteration-end' | 'after-loop';
+
+// facts that LiquidJava inferred from a loop for a value, each a conjunct of the value's refinement in the original
+// step of found
+export type InferredFacts = {
+    // the value, named as in found, e.g. i@46#1
+    variable: string;
+    facts: string[];
+    loop: SourcePosition | null;
+    point: LoopPoint;
 }
 
 export type Counterexample = {

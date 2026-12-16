@@ -6,7 +6,7 @@ import {
 } from "../../highlighting";
 import { escapeHtml } from "../../utils";
 import { renderSourceHighlightButton } from "../sections";
-import { generatedNameTitle, isGeneratedName } from "../../generated-names";
+import { explainedNameTitle, isGeneratedName } from "../../generated-names";
 
 type ChangeKind = "unchanged" | "removed" | "added";
 type DiffOperation<T> = { kind: ChangeKind; value: T };
@@ -45,12 +45,13 @@ function renderBinder(binder: string, type: string, translationTable?: Translati
     const placement = translationTable?.[binder.slice(1)];
     const position = placement?.position;
     const name = withoutLineTag(binder.slice(1));
-    const explanation = isGeneratedName(name) ? generatedNameTitle(name, position, lineOfTag(binder)) : "";
+    const explanation = isGeneratedName(name) || placement?.description
+        ? explainedNameTitle(name, placement, lineOfTag(binder)) : "";
     if (!position?.file) {
-        return `<span class="vc-node vc-binder" title="${escapeHtml(explanation || type)}">${renderLineTags(binder)}</span>`;
+        return `<span class="vc-node vc-binder" title="${escapeHtml(explanation || type)}">${renderLineTags(binder, translationTable)}</span>`;
     }
     return renderSourceHighlightButton(
-        renderLineTags(binder),
+        renderLineTags(binder, translationTable),
         explanation || (type ? `Go to source (${type})` : "Go to source"),
         position,
         "vc-node vc-binder clickable",
@@ -275,4 +276,24 @@ export function renderImplicationChange(
 
     flushChanges();
     return html;
+}
+
+/**
+ * Renders a VC chain with some of its conjuncts marked, such as the facts inferred from a loop
+ * @param isMarked whether to mark a conjunct of the predicate of a binder, given without its trailing &&
+ */
+export function renderImplicationWithMarks(
+    node: VCImplication,
+    isMarked: (binder: string, conjunct: string) => boolean,
+    translationTable?: TranslationTable,
+): string {
+    return getImplicationLines(node).map(line => {
+        const name = parseImplicationLine(line).binder.slice(1);
+        return renderVCLine(line, "", text => {
+            const conjunct = text.replace(/\s*&&$/u, "");
+            const html = renderHighlightedInlineExpression(conjunct, translationTable);
+            const marked = isMarked(name, conjunct) ? `<span class="vc-marked-fact">${html}</span>` : html;
+            return marked + renderHighlightedInlineExpression(text.slice(conjunct.length), translationTable);
+        }, translationTable);
+    }).join("");
 }

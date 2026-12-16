@@ -3,6 +3,7 @@ package dtos.errors;
 import java.util.List;
 
 import dtos.diagnostics.CounterexampleDTO;
+import dtos.diagnostics.InferredFactsDTO;
 import dtos.diagnostics.SourcePositionDTO;
 import dtos.diagnostics.VCSimplificationResultDTO;
 import liquidjava.diagnostics.errors.RefinementError;
@@ -22,6 +23,8 @@ public class RefinementErrorDTO extends LJErrorDTO {
     public final List<SourcePositionDTO> declarationPositions;
     /** Lines that explain the declaration, such as what the states it names mean */
     public final List<String> declarationNotes;
+    /** The facts of found that loop invariant inference gave the values it is about */
+    public final List<InferredFactsDTO> inferredFacts;
 
     public RefinementErrorDTO(RefinementError error) {
         super("refinement-error", error);
@@ -32,6 +35,7 @@ public class RefinementErrorDTO extends LJErrorDTO {
         this.declarationPosition = SourcePositionDTO.from(error.getDeclarationPosition());
         this.declarationPositions = error.getDeclarationPositions().stream().map(SourcePositionDTO::from).toList();
         this.declarationNotes = error.getDeclarationNotes();
+        this.inferredFacts = InferredFactsDTO.from(error.getInferredFacts(), error.getDisplayNames());
     }
 
     public static RefinementErrorDTO from(RefinementError error) {

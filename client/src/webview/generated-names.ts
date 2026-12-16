@@ -1,4 +1,4 @@
-import type { PlacementInCode, SourcePosition } from "../types/diagnostics";
+import type { PlacementInCode } from "../types/diagnostics";
 import { escapeHtml } from "./utils";
 
 // what a value the verifier names stands for, given where it is (" at line 12", or empty when unknown)
@@ -41,33 +41,41 @@ export function isGeneratedName(name: string): boolean {
     return describe(name) !== undefined;
 }
 
+function capitalize(text: string): string {
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
 // says in plain words what a value the verifier names stands for, such as "The condition of the if at line 12"
 function explain(name: string, line?: number): string {
     const description = describe(name)?.(line === undefined ? "" : ` at line ${line}`) ?? "";
-    return `${description.charAt(0).toUpperCase()}${description.slice(1)}. LiquidJava gives it the name ${name}.`;
+    return `${capitalize(description)}. LiquidJava gives it the name ${name}.`;
 }
 
 /**
- * The hover text of a name the verifier gives a value of the code: what the value is, and where when it is known
+ * The hover text of a name the panel explains: what the value is, and where when it is known
  * @param name the name without its line tag
- * @param position where the value comes from, if known; it is a link when it has a file
+ * @param place where the value comes from, if known, with what it is when the panel can say it; a position with a
+ *              file is a link
  * @param tagLine the line of the name's line tag, used when the position is not known
  */
-export function generatedNameTitle(name: string, position?: SourcePosition | null, tagLine?: number): string {
-    const explanation = explain(name, position ? position.lineStart + 1 : tagLine);
+export function explainedNameTitle(name: string, place?: PlacementInCode, tagLine?: number): string {
+    const position = place?.position;
+    const explanation = place?.description
+        ? `${capitalize(place.description)}.`
+        : explain(name, position ? position.lineStart + 1 : tagLine);
     return position?.file ? `${explanation} Click to go to it.` : explanation;
 }
 
 /**
- * Renders a name the verifier gives a value of the code, explained on hover and, when its place is known, a link to it
+ * Renders a name the panel explains, explained on hover and, when its place is known, a link to it
  * @param name the name without its line tag
  * @param content the name as rendered, with its line tag
  * @param tagLine the line of its line tag, if it has one
  * @param place where the value comes from, if known
  */
-export function renderGeneratedName(name: string, content: string, tagLine?: number, place?: PlacementInCode): string {
+export function renderExplainedName(name: string, content: string, tagLine?: number, place?: PlacementInCode): string {
     const position = place?.position;
-    const title = escapeHtml(generatedNameTitle(name, position, tagLine));
+    const title = escapeHtml(explainedNameTitle(name, place, tagLine));
     if (!position?.file) return `<span class="lj-generated-name" title="${title}">${content}</span>`;
     return /*html*/`<span class="lj-generated-name location-link" title="${title}" data-file="${escapeHtml(position.file)}" data-line="${position.lineStart}" data-column="${position.colStart}">${content}</span>`;
 }
